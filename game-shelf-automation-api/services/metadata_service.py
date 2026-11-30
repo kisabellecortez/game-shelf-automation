@@ -5,36 +5,27 @@ METADATA_TYPES = [
     "platforms",
     "themes",
     "game_modes",
-    "player_perspectives",
-    "keywords"
+    "player_perspectives"
 ]
 
-def sync_game_metadata(db, game_id: int, game_data: dict):
+def sync_game_metadata(db, igdb_game_id: int, game_data: dict):
     for metadata_type in METADATA_TYPES:
-        items = game_data.get(metadata_type) or []
-
-        metadata_id_map = metadata_repository.upsert_metadata(
-            db,
-            metadata_type,
-            items
-        )
+        metadata_names = [
+            item["name"]
+            for item in (game_data.get(metadata_type) or [])
+            if item.get("name")
+        ]
 
         metadata_repository.set_game_metadata(
             db,
-            game_id,
+            igdb_game_id,
             metadata_type,
-            list(metadata_id_map.values())
+            metadata_names
         )
 
 
-def get_game_metadata(db, game_id: int):
-    metadata = {}
-
-    for metadata_type in METADATA_TYPES:
-        metadata[metadata_type] = metadata_repository.get_game_metadata(
-            db,
-            game_id,
-            metadata_type
-        )
-
-    return metadata
+def get_game_metadata(db, igdb_game_id: int):
+    return metadata_repository.get_all_game_metadata(
+        db,
+        igdb_game_id
+    )

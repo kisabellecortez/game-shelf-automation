@@ -56,11 +56,6 @@ def get_games_by_ids(db: Session, game_ids: list[int]):
     return [dict(row._mapping) for row in result.fetchall()]
 
 
-from datetime import datetime, timezone
-
-from sqlalchemy import text
-
-
 def upsert_game(db, game: dict):
     query = text("""
         INSERT INTO igdb_games (
@@ -72,11 +67,8 @@ def upsert_game(db, game: dict):
             cover_image_id,
             first_release_date,
             igdb_rating,
-            igdb_rating_count,
             aggregated_rating,
-            total_rating,
             game_type_id,
-            franchise_id,
             igdb_url
         )
         VALUES (
@@ -88,11 +80,8 @@ def upsert_game(db, game: dict):
             :cover_image_id,
             :first_release_date,
             :igdb_rating,
-            :igdb_rating_count,
             :aggregated_rating,
-            :total_rating,
             :game_type_id,
-            :franchise_id,
             :igdb_url
         )
         ON CONFLICT (igdb_game_id)
@@ -104,11 +93,8 @@ def upsert_game(db, game: dict):
             cover_image_id = EXCLUDED.cover_image_id,
             first_release_date = EXCLUDED.first_release_date,
             igdb_rating = EXCLUDED.igdb_rating,
-            igdb_rating_count = EXCLUDED.igdb_rating_count,
             aggregated_rating = EXCLUDED.aggregated_rating,
-            total_rating = EXCLUDED.total_rating,
             game_type_id = EXCLUDED.game_type_id,
-            franchise_id = EXCLUDED.franchise_id,
             igdb_url = EXCLUDED.igdb_url,
             updated_at = CURRENT_TIMESTAMP
         RETURNING id;
@@ -138,13 +124,9 @@ def upsert_game(db, game: dict):
         "first_release_date": first_release_date,
 
         "igdb_rating": game.get("rating"),
-        "igdb_rating_count": game.get("rating_count"),
         "aggregated_rating": game.get("aggregated_rating"),
-        "total_rating": game.get("total_rating"),
 
         "game_type_id": game.get("game_type"),
-        "franchise_id": game.get("franchise"),
-
         "igdb_url": game.get("url")
     }
 

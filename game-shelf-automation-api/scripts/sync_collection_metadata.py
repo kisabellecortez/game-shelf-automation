@@ -2,7 +2,6 @@ from sqlalchemy import text
 from database_connection import SessionLocal
 from services import igdb_service
 
-
 def sync_collection_metadata():
     db = SessionLocal()
 
@@ -14,7 +13,7 @@ def sync_collection_metadata():
             ORDER BY igdb_game_id
         """))
 
-        igdb_ids = [row.igdb_game_id for row in result]
+        igdb_ids = result.scalars().all()
 
         print(f"Found {len(igdb_ids)} games to synchronize.")
 

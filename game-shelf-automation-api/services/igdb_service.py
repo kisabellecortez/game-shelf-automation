@@ -129,7 +129,7 @@ def get_cached_game(db: Session, igdb_game_id: int):
     return igdb_repository.get_game_by_igdb_game_id(db, igdb_game_id)
 
 
-def sync_igdb_game(db, igdb_id: int):
+def sync_igdb_game(db: Session, igdb_id: int):
     try:
         game_data = get_igdb_game(igdb_id)
 
@@ -138,11 +138,9 @@ def sync_igdb_game(db, igdb_id: int):
 
         game = igdb_repository.upsert_game(db, game_data)
 
-        game_id = game["id"]
-
         metadata_service.sync_game_metadata(
             db,
-            game_id,
+            igdb_id,
             game_data
         )
 
