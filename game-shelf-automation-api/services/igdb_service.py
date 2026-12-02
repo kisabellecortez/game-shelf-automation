@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from sqlalchemy.orm import Session
 from repositories import igdb_repository
 from services import metadata_service
+from sqlalchemy import text
 
 load_dotenv()
 
@@ -151,3 +152,65 @@ def sync_igdb_game(db: Session, igdb_id: int):
     except Exception:
         db.rollback()
         raise
+
+
+def get_new_igdb_games(db: Session, target_count: int = 100):
+    """
+    Adds new PlayStation 4, PlayStation 5, or Nintendo Switch games to igdb_games table.
+    Used as candidates for recommendation system. 
+    """
+
+    sql_query = text("""
+        SELECT igdb_game_id
+        FROM igdb_games;
+    """)
+
+    existing_games = set(
+        db.execute(sql_query).scalars().all()
+    )
+
+    conditions = [
+        "platforms = (48, 167, 130)",
+        "first_release_date >= 1262304000",
+        "game_type = 0"
+    ]
+
+    new_games_count = 0
+    offset = 0
+    batch_size = 500
+
+    while new_games_count < target_count:
+
+        igdb_query = f"""
+            fields id;
+            where {" & ".join(conditions)};
+            sort aggregated_rating desc;
+            limit {batch_size};
+            offset {offset};
+        """
+
+        games = igdb_request("games", igdb_query)
+
+        print("Games returned:", len(games))
+        print(games)
+
+        if not games:
+            break
+
+        for game in games:
+            igdb_id = game["id"]
+
+            if igdb_id in existing_games:
+                continue
+
+            sync_igdb_game(db, igdb_id)
+
+            existing_games.add(igdb_id)
+            new_games_count += 1
+
+            if new_games_count >= target_count:
+                break
+
+        offset += batch_size
+
+    print(f"Found {new_games_count} new games.")

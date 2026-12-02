@@ -55,6 +55,8 @@ def sync_collection_metadata():
         print(f"Failed: {failed}")
         print("=" * 45)
 
+        igdb_service.get_new_igdb_games(db)
+
     finally:
         db.close()
 
