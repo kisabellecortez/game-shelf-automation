@@ -83,24 +83,21 @@ def main(db: Session):
     result = db.execute(query)
     ratings_df = pd.DataFrame(result.mappings().all())
 
-    rated_ids = ratings_df["igdb_game_id"].to_numpy()
-
     id_to_index = {
         game_id: i for i, game_id in enumerate(game_ids)
     }
 
+    rated_games = ratings_df[
+        ratings_df["igdb_game_id"].isin(id_to_index)
+    ].drop_duplicates(subset=["igdb_game_id"])
+
     train_indices = [
-        id_to_index[game_id] for game_id in rated_ids
-        if game_id in id_to_index
+        id_to_index[game_id]
+        for game_id in rated_games["igdb_game_id"]
     ]
 
     X = weighted_features[train_indices]
-
-    y = ratings_df[
-        ratings_df["igdb_game_id"].isin(
-            [game_ids[i] for i in train_indices]
-        )
-    ]["rating"].to_numpy(dtype=float)
+    y = rated_games["rating"].to_numpy(dtype=float)
 
     x_train, x_test, y_train, y_test = train_test_split(
         X,
@@ -109,10 +106,10 @@ def main(db: Session):
         random_state=0
     )
 
-    model = KNN_Regressor(4)
-    model.fit(x_train, y_train)
+    evaluation_model = KNN_Regressor(4)
+    evaluation_model.fit(x_train, y_train)
 
-    y_pred = model.predict(x_test)
+    y_pred = evaluation_model.predict(x_test)
 
     mae = mean_absolute_error(y_test, y_pred)
     mse = mean_squared_error(y_test, y_pred)
@@ -125,19 +122,17 @@ def main(db: Session):
     print(f"RMSE: {rmse:.3f}")
     print(f"R²:   {r2:.3f}")
 
-    baseline_pred = np.full(
-        len(y_test),
-        np.mean(y_train)
-    )
-
-    baseline_mae = mean_absolute_error(y_test, baseline_pred)
-    baseline_rmse = np.sqrt(
-        mean_squared_error(y_test, baseline_pred)
-    )
+    baseline_pred = np.full(len(y_test), np.mean(y_train))
 
     print("\nBaseline Performance")
-    print(f"Baseline MAE:  {baseline_mae:.3f}")
-    print(f"Baseline RMSE: {baseline_rmse:.3f}")
+    print(f"Baseline MAE: {mean_absolute_error(y_test, baseline_pred):.3f}")
+    print(f"Baseline RMSE: {np.sqrt(mean_squared_error(y_test, baseline_pred)):.3f}")
+
+    model = KNN_Regressor(4)
+    model.fit(X, y)
+
+    print(f"\nTraining games: {len(X)}")
+    print(f"Metadata games: {len(game_ids)}")
 
     return model, encoders
 
