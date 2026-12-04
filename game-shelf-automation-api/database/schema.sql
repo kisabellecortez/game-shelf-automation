@@ -33,7 +33,7 @@ CREATE TABLE games (
     status game_status NOT NULL DEFAULT 'Backlog',
     rating NUMERIC(3, 1)
         CHECK (rating IS NULL OR rating BETWEEN 1 AND 10),
-    platform_id VARCHAR(150),
+    platform VARCHAR(150),
     shelf_location_id INT,
     shelf_order_number INT,
     created_at TIMESTAMP DEFAULT NOW(),

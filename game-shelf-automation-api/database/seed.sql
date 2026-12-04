@@ -3,7 +3,7 @@ INSERT INTO games (
     igdb_game_id,
     status,
     rating,
-    platform_id,
+    platform,
     shelf_location_id,
     shelf_order_number
 )
