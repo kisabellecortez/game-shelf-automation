@@ -1,6 +1,27 @@
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from datetime import datetime, timezone
+import pandas as pd 
+
+def get_candidate_games(db: Session):
+    query = text("""
+        SELECT
+            ig.igdb_game_id,
+            ig.genres,
+            ig.themes,
+            ig.platforms,
+            ig.game_modes,
+            ig.player_perspectives
+        FROM igdb_games ig
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM games g
+            WHERE g.igdb_game_id = ig.igdb_game_id
+        );
+    """)
+
+    return db.execute(query).mappings().all()
+
 
 def get_game_by_igdb_game_id(db: Session, igdb_game_id: int):
     query = text("""

@@ -66,21 +66,15 @@ def transform_candidate_games(candidate_games, encoders):
     weighted_features = []
 
     for category, weight in FEATURE_CONFIG.items():
-
         metadata = [
-            [
-                item["name"]
-                for item in (game.get(category) or [])
-                if item.get("name")
-            ]
+            game[category] or []
             for game in candidate_games
         ]
 
         mlb = encoders[category]
+
         features = mlb.transform(metadata)
 
-        weighted_features.append(
-            features * np.sqrt(weight)
-        )
+        weighted_features.append(features * np.sqrt(weight))
 
-    return np.hstack(weighted_features)
+        return np.hstack(weighted_features)
