@@ -77,4 +77,4 @@ def transform_candidate_games(candidate_games, encoders):
 
         weighted_features.append(features * np.sqrt(weight))
 
-        return np.hstack(weighted_features)
+    return np.hstack(weighted_features)
