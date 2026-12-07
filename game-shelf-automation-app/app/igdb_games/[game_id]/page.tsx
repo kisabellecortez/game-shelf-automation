@@ -1,0 +1,112 @@
+import Image from "next/image";
+import { Suspense } from "react";
+
+interface GamePageProps {
+    params: Promise<{
+        game_id: string;
+    }>;
+}
+
+interface Game {
+    igdb_game_id: number;
+    name: string;
+    summary: string;
+    storyline: string;
+    cover_image_id: number;
+    genres: string[];
+    platforms: string[];
+    themes: string[];
+    game_modes: string[];
+    first_release_date: string;
+    igdb_rating: number;
+    aggregated_rating: number;
+    game_type_id: number;
+}
+
+export default function GamePage({ params }: GamePageProps) {
+    return (
+        <Suspense fallback={<p>Loading game details...</p>}>
+            <GameDetails params={params} />
+        </Suspense>
+    );
+}
+
+async function GameDetails({ params }: GamePageProps) {
+    const { game_id } = await params;
+
+    const response = await fetch(
+        `http://127.0.0.1:8000/games/igdb/${game_id}`,
+        {
+            cache: "no-store"
+        }
+    );
+
+    if (!response.ok) {
+        throw new Error("Failed to fetch game.");
+    }
+
+    const game: Game = await response.json();
+
+    return (
+      <div style={{
+          minHeight: "100vh",
+          backgroundColor: "#121212",
+          color: "#FFFFFF",
+          padding: "32px 20px 100px",
+      }}>
+          <main style={{
+              maxWidth: "1000px",
+              margin: "0 auto",
+          }}>
+                <div>
+                    <div style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                    }}>
+                        <Image
+                            src={`https://images.igdb.com/igdb/image/upload/t_cover_big/${game.cover_image_id}.jpg`}
+                            alt={game.name}
+                            width={264}
+                            height={352}
+                        />
+
+                        <h2 style={{
+                            textAlign: "center",
+                            marginTop: "16px",
+                        }}>
+                            {game.name}
+                        </h2>
+                    </div>
+
+                    <p>{game.summary}</p>
+                    <p>{game.storyline}</p>
+                    <p>{(game.aggregated_rating / 10).toFixed(1)}</p>
+                    <p>{(game.igdb_rating / 10).toFixed(1)}</p>
+                    <p>{game.game_type_id}</p>
+                    <p>{game.first_release_date}</p>
+
+                    <section>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                            {game.genres.map((genre) => (
+                                <span key={genre} className="tag">
+                                    {genre}
+                                </span>
+                            ))}
+                        </div>
+                    </section>
+
+                    <section>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                            {game.themes.map((theme) => (
+                                <span key={theme} className="tag">
+                                    {theme}
+                                </span>
+                            ))}
+                        </div>
+                    </section>
+                </div>
+            </main>
+        </div>
+    );
+}

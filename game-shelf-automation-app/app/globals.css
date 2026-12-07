@@ -24,3 +24,32 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+.tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    background-color: #e0e7ff;
+    color: #3730a3;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    margin: 5px;
+}
+
+.retrieve-button {
+    background-color: rgba(255, 0, 0, 1.00);
+    color: white;
+    border: none;
+    border-radius: 20px;
+    padding: 10px 24px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.retrieve-button:hover {
+    background-color: rgba(200, 0, 0, 1.00);
+}
