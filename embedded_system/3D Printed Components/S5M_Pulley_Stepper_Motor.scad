@@ -602,13 +602,13 @@ function __sXm_pulley_flange_default_thickness(pitch)=
 n_teeth = 16;
 pulley_width = 10;
 
-// Double-D bore
+// D-shaped bore for 5mm motor shaft
 bore_diameter = 5.2;
 bore_radius = bore_diameter / 2;
-d_flat = 2.0;  // Distance from centre to each flat
+d_flat = 2.0;
 
 
-module double_d_bore(height) {
+module d_bore(height) {
 
     difference() {
 
@@ -619,19 +619,7 @@ module double_d_bore(height) {
             $fn = 100
         );
 
-        // Cut first flat
-        translate([
-            -bore_radius - 1,
-            d_flat,
-            -1
-        ])
-        cube([
-            2 * bore_radius + 2,
-            bore_radius + 1,
-            height + 2
-        ]);
-
-        // Cut opposite flat
+        // Remove material to create the flat
         translate([
             -bore_radius - 1,
             -bore_radius - 1,
@@ -646,16 +634,48 @@ module double_d_bore(height) {
 }
 
 
+// Belt-retaining flanges
+flange_gap = 0.5;  // Clearance between each end of the belt track and a flange.
+flange_thickness = s5m_pulley_flange_default_thickness();
+flange_angled_r = s5m_pulley_flange_default_angled_r(n_teeth);
+flange_outer_r = s5m_pulley_flange_default_outer_r(n_teeth);
+flange_fn = 100;
+flange_fraction_angled = 0.5;
+
 difference() {
 
-    // S5M pulley body
-    s5m_pulley_base(
-        n_teeth = n_teeth,
-        depth = pulley_width
-    );
+    // Join the toothed pulley body and both retaining flanges.
+    union() {
 
-    // Double-D motor shaft bore
-    translate([0, 0, -1])
-        double_d_bore(pulley_width + 2);
+        // S5M pulley body: z = 0 to pulley_width.
+        s5m_pulley_base(
+            n_teeth = n_teeth,
+            depth = pulley_width
+        );
+
+        // Bottom flange: starts 0.5 mm before the belt track.
+        translate([0, 0, -flange_gap])
+            sXm_pulley_flange(
+                thickness = flange_thickness,
+                angled_r = flange_angled_r,
+                outer_r = flange_outer_r,
+                fraction_angled = flange_fraction_angled,
+                fn = flange_fn
+            );
+
+        // Top flange: starts 0.5 mm beyond the belt track.
+        translate([0, 0, pulley_width + flange_gap])
+            mirror([0, 0, 1])
+                sXm_pulley_flange(
+                    thickness = flange_thickness,
+                    angled_r = flange_angled_r,
+                    outer_r = flange_outer_r,
+                    fraction_angled = flange_fraction_angled,
+                    fn = flange_fn
+                );
+    }
+
+    // D-shaped motor shaft bore, extended through both flanges.
+    translate([0, 0, -flange_thickness - flange_gap - 1])
+        d_bore(pulley_width + 2 * (flange_thickness + flange_gap) + 2);
 }
-
