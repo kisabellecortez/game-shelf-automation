@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Suspense } from "react";
+import RetrieveButton from "../RetrieveButton";
 
 interface GamePageProps {
     params: Promise<{
@@ -47,30 +48,6 @@ async function GameDetails({ params }: GamePageProps) {
 
     const game: Game = await response.json();
 
-    const handleRetrieve = async () => {
-        try {
-            const response = await fetch(
-                `http://127.0.0.1:8000/games/${game.id}/retrieve`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    }
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error("Failed to retrieve game");
-            }
-
-            const data = await response.json();
-            console.log(data);
-
-        } catch (error) {
-            console.error("Error retrieving game:", error);
-        }
-    };
-
     return (
       <div style={{
           minHeight: "100vh",
@@ -104,12 +81,7 @@ async function GameDetails({ params }: GamePageProps) {
                     </div>
                     
                     {game.shelf_location_id && (
-                        <button
-                            className="retrieve-button"
-                            onClick={handleRetrieve}
-                        >
-                            Retrieve
-                        </button>
+                        <RetrieveButton gameId={game.id} />
                     )}
 
                     <p>{game.summary}</p>
