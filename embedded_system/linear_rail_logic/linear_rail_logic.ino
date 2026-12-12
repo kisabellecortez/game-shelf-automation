@@ -2,9 +2,12 @@
 #include <WebServer.h>
 #include <Preferences.h>
 #include <cmath>
+#include <ArduinoJson.h>
 #include "secrets.h"
 
 Preferences preferences;
+
+WebServer server(80);
 
 int currPos = 1;
 
@@ -68,6 +71,11 @@ void setup() {
 
   Serial.print("\nInitial Position: ");
   Serial.print(currPos);
+
+  server.on("/retrieve", HTTP_POST, handleRetrieveGame);
+  server.on("/retrieve", HTTP_OPTIONS, handleOptions);
+
+  server.begin();
 }
 
 void stepMotor(int direction) {
@@ -88,11 +96,6 @@ void rotateMotor(int steps, int direction) {
   for (int i = 0; i < steps; i++) {
     stepMotor(direction);
   }
-}
-
-void handleRetrieveGame(int gamePos) {
-  moveRail(gamePos);
-  pushGame(); 
 }
 
 void setRotationDirection(int gamePos) {
@@ -140,8 +143,47 @@ void pushGame() {
   delay(500);
 }
 
+void handleRetrieveGame() {
+  if (!server.hasArg("plain")) {
+    server.send(400, "application/json", "{\"error\":\"Missing JSON body\"}");
+    return;
+  }
+
+  String body = server.arg("plain");
+  JsonDocument doc;
+  DeserializationError error = deserializeJson(doc, body);
+
+  if (error) {
+    server.send(400, "application/json", "{\"error\":\"Invalid JSON\"}");
+    return;
+  }
+
+  if (!doc["game_position"].is<int>()) {
+    server.send(400, "application/json", "{\"error\":\"Missing or invalid game position type\"}");
+    return; 
+  }
+
+  int gamePos = doc["game_position"];
+
+  if (gamePos < 1 || gamePos > 30) {
+    server.send(400, "application/json", "{\"error\":\"Invalid game position\"}");
+    return;
+  }
+
+  moveRail(gamePos);
+  pushGame();
+
+  server.sendHeader("Access-Control-Allow-Origin", "*");
+  server.send(200, "application/json", "{\"success\":true}");
+}
+
+void handleOptions() {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
+  server.sendHeader("Access-Control-Allow-Methods", "POST");
+  server.sendHeader("Access-Control-Allow-Headers", "Content-Type");
+  server.send(204);
+}
+
 void loop() {
-  handleRetrieveGame(1);
-  handleRetrieveGame(5);
-  handleRetrieveGame(3);
+  server.handleClient();
 }
