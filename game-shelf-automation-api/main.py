@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 from fastapi.middleware.cors import CORSMiddleware
 from ml_recommendation.knn_regressor import KNN_Regressor
+import requests
 
 app = FastAPI(
     title="Game Library API",
@@ -225,12 +226,12 @@ def get_game_by_id(id: int, db: Session = Depends(get_db)):
 """
     Send request to microcontroller to retrieve game from shelf. 
 """
-@app.post("/games/{game_id}/retrieve", tags=["Games"])
+@app.post("/games/{id}/retrieve", tags=["Games"])
 def retrieve_game(id: int, db: Session = Depends(get_db)):
     query = text("""
         SELECT
             shelf_location_id,
-            self_order_number
+            shelf_order_number
         FROM games
         WHERE id = :id;
     """)
@@ -245,9 +246,36 @@ def retrieve_game(id: int, db: Session = Depends(get_db)):
             detail="Game not found"
         )
 
+    url = "http://192.168.2.102/retrieve"
+    payload = {
+        "game_position": game["shelf_order_number"]
+    }
+    headers = {
+        "Accept": "application/json"
+    }
+
+    try:
+        response = requests.post(
+            url, 
+            json=payload,
+            headers=headers,
+            timeout=60
+        )
+
+        response.raise_for_status()
+        data = response.json()
+
+    except requests.RequestException as e:
+        raise HTTPException(
+            status_code=503,
+            detail=f"ESP32 communication failed."
+        )
+
     return {
-        "message": "Game Retrieved",
-        "game_id": game.id
+        "success": True,
+        "essage": data,
+        "game_id": id,
+        "game_position": game["shelf_order_number"]
     }
 
 
